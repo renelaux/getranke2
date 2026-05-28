@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="de" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#01696f">
+  <meta name="description" content="Einfacher Getränkerechner als mobile PWA.">
+  <title>Getränkerechner</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="preconnect" href="https://api.fontshare.com">
+  <link href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700&display=swap" rel="stylesheet">
+  <style>
+    :root, [data-theme="light"] {
+      --text-xs: clamp(0.75rem, 0.7rem + 0.25vw, 0.875rem);
+      --text-sm: clamp(0.875rem, 0.8rem + 0.35vw, 1rem);
+      --text-base: clamp(1rem, 0.95rem + 0.25vw, 1.125rem);
+      --text-lg: clamp(1.125rem, 1rem + 0.75vw, 1.5rem);
+      --text-xl: clamp(1.5rem, 1.2rem + 1.25vw, 2.25rem);
+      --space-1: 0.25rem; --space-2: 0.5rem; --space-3: 0.75rem; --space-4: 1rem; --space-5: 1.25rem;
+      --space-6: 1.5rem; --space-8: 2rem; --space-10: 2.5rem; --space-12: 3rem;
+      --color-bg: #f7f6f2;
+      --color-surface: #f9f8f5;
+      --color-surface-2: #fbfbf9;
+      --color-border: #d4d1ca;
+      --color-divider: #dcd9d5;
+      --color-text: #28251d;
+      --color-text-muted: #7a7974;
+      --color-text-inverse: #f9f8f4;
+      --color-primary: #01696f;
+      --color-primary-hover: #0c4e54;
+      --color-primary-highlight: #cedcd8;
+      --color-warning: #964219;
+      --color-warning-hover: #713417;
+      --radius-md: 0.75rem;
+      --radius-lg: 1rem;
+      --radius-xl: 1.25rem;
+      --radius-full: 9999px;
+      --shadow-sm: 0 1px 2px rgba(40,37,29,0.06);
+      --shadow-md: 0 8px 24px rgba(40,37,29,0.08);
+      --transition-interactive: 180ms cubic-bezier(0.16, 1, 0.3, 1);
+      --font-body: 'Satoshi', 'Inter', sans-serif;
+    }
+    * , *::before, *::after { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: none; text-size-adjust: none; }
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      font-family: var(--font-body);
+      font-size: var(--text-base);
+      line-height: 1.5;
+      color: var(--color-text);
+      background: linear-gradient(180deg, var(--color-bg), #efede7);
+    }
+    button, input { font: inherit; }
+    button {
+      border: 0;
+      cursor: pointer;
+      transition: transform var(--transition-interactive), background var(--transition-interactive), box-shadow var(--transition-interactive);
+    }
+    button:active { transform: scale(0.98); }
+    input {
+      width: 100%;
+      border: 1px solid rgba(40,37,29,0.12);
+      background: var(--color-surface-2);
+      color: var(--color-text);
+      border-radius: var(--radius-md);
+      padding: 0.95rem 1rem;
+      min-height: 44px;
+    }
+    input:focus-visible, button:focus-visible {
+      outline: 2px solid var(--color-primary);
+      outline-offset: 2px;
+    }
+    .app {
+      width: min(100%, 32rem);
+      margin: 0 auto;
+      padding: max(env(safe-area-inset-top), var(--space-4)) var(--space-4) max(env(safe-area-inset-bottom), var(--space-6));
+    }
+    .card {
+      background: rgba(249,248,245,0.88);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(40,37,29,0.1);
+      border-radius: var(--radius-xl);
+      box-shadow: var(--shadow-md);
+      overflow: hidden;
+    }
+    .header {
+      padding: var(--space-5);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-4);
+      border-bottom: 1px solid var(--color-divider);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: var(--space-3);
+    }
+    .logo {
+      width: 2.5rem;
+      height: 2.5rem;
+      border-radius: 0.85rem;
+      background: var(--color-primary-highlight);
+      color: var(--color-primary);
+      display: grid;
+      place-items: center;
+      flex: 0 0 auto;
+    }
+    h1 {
+      margin: 0;
+      font-size: var(--text-xl);
+      line-height: 1.1;
+    }
+    .subtitle {
+      margin: 0.2rem 0 0;
+      color: var(--color-text-muted);
+      font-size: var(--text-sm);
+    }
+    .menu-toggle {
+      min-width: 44px;
+      min-height: 44px;
+      border-radius: var(--radius-full);
+      background: var(--color-surface-2);
+      color: var(--color-text);
+      box-shadow: var(--shadow-sm);
+    }
+    .panel {
+      border-bottom: 1px solid var(--color-divider);
+      padding: var(--space-5);
+      display: none;
+      background: rgba(251,251,249,0.9);
+    }
+    .panel.open { display: block; }
+    .form-grid {
+      display: grid;
+      gap: var(--space-3);
+    }
+    .form-grid label {
+      font-size: var(--text-sm);
+      font-weight: 500;
+    }
+    .add-button {
+      min-height: 48px;
+      border-radius: var(--radius-md);
+      background: var(--color-primary);
+      color: var(--color-text-inverse);
+      font-weight: 700;
+      box-shadow: var(--shadow-sm);
+    }
+    .content {
+      padding: var(--space-5);
+      display: grid;
+      gap: var(--space-5);
+    }
+    .drink-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-3);
+    }
+    .drink-button {
+      min-height: 88px;
+      border-radius: var(--radius-lg);
+      background: var(--color-surface-2);
+      border: 1px solid rgba(40,37,29,0.08);
+      padding: var(--space-4);
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: var(--space-2);
+      box-shadow: var(--shadow-sm);
+    }
+    .drink-button:hover { background: #ffffff; }
+    .drink-name { font-weight: 700; font-size: var(--text-base); }
+    .drink-price { color: var(--color-text-muted); font-size: var(--text-sm); }
+    .summary {
+      background: var(--color-primary);
+      color: var(--color-text-inverse);
+      border-radius: var(--radius-lg);
+      padding: var(--space-5);
+      display: grid;
+      gap: var(--space-2);
+    }
+    .summary-label { font-size: var(--text-sm); opacity: 0.9; }
+    .summary-total {
+      font-size: clamp(2rem, 1.6rem + 3vw, 3rem);
+      line-height: 1;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      font-variant-numeric: tabular-nums lining-nums;
+    }
+    .reset-button {
+      min-height: 50px;
+      width: 100%;
+      border-radius: var(--radius-lg);
+      background: var(--color-warning);
+      color: var(--color-text-inverse);
+      font-weight: 700;
+    }
+    .reset-button:hover { background: var(--color-warning-hover); }
+    .hint {
+      color: var(--color-text-muted);
+      font-size: var(--text-sm);
+      text-align: center;
+      margin: 0;
+    }
+    .empty {
+      border: 1px dashed rgba(40,37,29,0.18);
+      border-radius: var(--radius-lg);
+      padding: var(--space-5);
+      text-align: center;
+      color: var(--color-text-muted);
+      background: rgba(251,251,249,0.75);
+    }
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+    @media (max-width: 360px) {
+      .drink-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <a class="sr-only" href="#main">Zum Inhalt springen</a>
+  <main class="app" id="main">
+    <section class="card" aria-label="Getränkerechner">
+      <header class="header">
+        <div class="brand">
+          <div class="logo" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M7 3H17L15.8 20.2C15.74 21.05 15.03 21.7 14.18 21.7H9.82C8.97 21.7 8.26 21.05 8.2 20.2L7 3Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+              <path d="M5 7H19" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div>
+            <h1>Getränkerechner</h1>
+            <p class="subtitle">Tippen, summieren, neuer Kunde.</p>
+          </div>
+        </div>
+        <button class="menu-toggle" id="menuToggle" type="button" aria-expanded="false" aria-controls="menuPanel" aria-label="Menü öffnen oder schließen">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <path d="M4 7H20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            <path d="M4 12H20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            <path d="M4 17H20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </header>
+
+      <section class="panel" id="menuPanel" aria-label="Getränk hinzufügen">
+        <form id="drinkForm" class="form-grid">
+          <div>
+            <label for="drinkName">Getränk</label>
+            <input id="drinkName" name="drinkName" type="text" placeholder="z. B. Cola" maxlength="24" required>
+          </div>
+          <div>
+            <label for="drinkPrice">Preis in Euro</label>
+            <input id="drinkPrice" name="drinkPrice" type="number" inputmode="decimal" min="0.01" step="0.01" placeholder="z. B. 2.50" required>
+          </div>
+          <button class="add-button" type="submit">Getränk hinzufügen</button>
+        </form>
+      </section>
+
+      <div class="content">
+        <section aria-label="Getränkeauswahl">
+          <div class="drink-grid" id="drinkGrid"></div>
+          <div class="empty" id="emptyState" hidden>Noch kein Getränk angelegt.</div>
+        </section>
+
+        <section class="summary" aria-live="polite" aria-atomic="true">
+          <span class="summary-label">Gesamtpreis</span>
+          <strong class="summary-total" id="totalDisplay">0,00 €</strong>
+        </section>
+
+        <button class="reset-button" id="resetButton" type="button">Neuer Kunde</button>
+        <p class="hint">Jeder Tipp auf ein Getränk addiert den Preis.</p>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const defaultDrinks = [
+      { name: 'Wasser', price: 2.00 },
+      { name: 'Cola', price: 2.50 },
+      { name: 'Fanta', price: 2.50 },
+      { name: 'Bier', price: 3.00 }
+    ];
+
+    const state = {
+      drinks: [...defaultDrinks],
+      total: 0
+    };
+
+    const drinkGrid = document.getElementById('drinkGrid');
+    const totalDisplay = document.getElementById('totalDisplay');
+    const resetButton = document.getElementById('resetButton');
+    const drinkForm = document.getElementById('drinkForm');
+    const drinkName = document.getElementById('drinkName');
+    const drinkPrice = document.getElementById('drinkPrice');
+    const menuToggle = document.getElementById('menuToggle');
+    const menuPanel = document.getElementById('menuPanel');
+    const emptyState = document.getElementById('emptyState');
+
+    const formatEuro = (value) => new Intl.NumberFormat('de-DE', {
+      style: 'currency',
+      currency: 'EUR'
+    }).format(value);
+
+    function updateTotal() {
+      totalDisplay.textContent = formatEuro(state.total);
+    }
+
+    function addDrinkToTotal(price) {
+      state.total = Math.round((state.total + price) * 100) / 100;
+      updateTotal();
+    }
+
+    function renderDrinks() {
+      drinkGrid.innerHTML = '';
+      emptyState.hidden = state.drinks.length > 0;
+
+      state.drinks.forEach((drink) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'drink-button';
+        button.innerHTML = `
+          <span class="drink-name">${drink.name}</span>
+          <span class="drink-price">${formatEuro(drink.price)}</span>
+        `;
+        button.addEventListener('click', () => addDrinkToTotal(drink.price));
+        drinkGrid.appendChild(button);
+      });
+    }
+
+    menuToggle.addEventListener('click', () => {
+      const isOpen = menuPanel.classList.toggle('open');
+      menuToggle.setAttribute('aria-expanded', String(isOpen));
+    });
+
+    drinkForm.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const name = drinkName.value.trim();
+      const price = Number(String(drinkPrice.value).replace(',', '.'));
+
+      if (!name || !Number.isFinite(price) || price <= 0) return;
+
+      state.drinks.push({ name, price: Math.round(price * 100) / 100 });
+      renderDrinks();
+      drinkForm.reset();
+      drinkName.focus();
+    });
+
+    resetButton.addEventListener('click', () => {
+      state.total = 0;
+      updateTotal();
+    });
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./service-worker.js').catch(() => {});
+      });
+    }
+
+    renderDrinks();
+    updateTotal();
+  </script>
+</body>
+</html>
